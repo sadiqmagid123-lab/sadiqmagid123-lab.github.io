@@ -1,0 +1,30 @@
+name: APK
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/apk.yml, build.sh]
+permissions:
+  contents: write
+  pages: write
+concurrency: apk
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: bash build.sh
+      - run: |
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add -f .nojekyll .well-known
+          git commit -m "assetlinks"
+          git pull --rebase
+          git push
+          gh release create "v${{ github.run_number }}" out/admin.apk out/mandoub.apk --title "APK ${{ github.run_number }}" --notes "admin.apk / mandoub.apk"
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
